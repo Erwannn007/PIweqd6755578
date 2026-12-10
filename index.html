@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1410">
+<meta name="description" content="Hameau — simulation de colonie insulaire en pixel art.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hameau">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Hameau — colonie insulaire</title>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<header id="hud">
+  <div id="res" class="chips"></div>
+  <div class="clock">
+    <span id="clock" class="chip"></span>
+    <div id="speed" class="seg">
+      <button data-speed="0" title="Pause">⏸</button><button data-speed="1" class="on" title="Vitesse normale">▶</button><button data-speed="2" title="Rapide">⏩</button><button data-speed="4" title="Très rapide">⏭</button>
+    </div>
+  </div>
+</header>
+
+<div id="toasts"></div>
+
+<div id="side">
+  <button id="btn-interior" title="Afficher les intérieurs (I)">🏠</button>
+  <button id="btn-center" title="Recentrer">🎯</button>
+  <button id="btn-menu" title="Menu">☰</button>
+</div>
+
+<div id="placebar" class="panel" hidden>
+  <span id="place-msg"></span>
+  <button id="btn-brush" title="Pinceau : glisser pour peindre">🖌️</button>
+  <button id="btn-confirm" class="primary">✓</button>
+  <button id="btn-cancel">✕</button>
+</div>
+
+<section id="sheet" class="panel" hidden></section>
+<section id="palette" class="panel" hidden></section>
+<nav id="toolbar"></nav>
+
+<div id="modal-creator" class="modal" hidden>
+  <div class="panel creator">
+    <h2 id="cr-title">Nouvel habitant</h2>
+    <p id="cr-intro" class="intro">Bienvenue sur votre île ! Chaque habitant doit être créé par vous. Créez au moins un colon (trois, c’est mieux) : ils vivront ensuite leur vie de façon autonome.</p>
+    <div class="cr-top">
+      <div class="cr-prev">
+        <canvas id="cr-canvas" width="128" height="216"></canvas>
+        <button id="cr-turn">↻ Tourner</button>
+      </div>
+      <div class="cr-id">
+        <label class="lbl">Prénom et nom</label>
+        <div class="row"><input id="cr-name" maxlength="28" autocomplete="off"><button id="cr-rname" title="Nom aléatoire">🎲</button></div>
+        <label class="lbl">Âge <span id="cr-agev"></span></label>
+        <input id="cr-age" type="range" min="16" max="80">
+        <div class="lbl">Métier</div>
+        <div id="cr-jobs" class="chips-sel"></div>
+      </div>
+    </div>
+    <div class="lbl">Traits de caractère (2 max)</div>
+    <div id="cr-traits" class="chips-sel"></div>
+    <div id="cr-tdesc" class="hint"></div>
+    <div class="cr-sub"><span class="lbl">Apparence</span><button id="cr-rlook">🎲 Apparence seule</button></div>
+    <div id="cr-fields"></div>
+    <div class="cr-actions">
+      <button id="cr-random" class="big">🎲 Aléatoire</button>
+      <button id="cr-cancel">Annuler</button>
+      <button id="cr-ok" class="primary">✓ Créer</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-menu" class="modal" hidden>
+  <div class="panel menu">
+    <h2>Hameau</h2>
+    <button id="menu-save">💾 Sauvegarder</button>
+    <button id="menu-help">❓ Comment jouer</button>
+    <button id="menu-install" hidden>📲 Installer l’application</button>
+    <p id="install-hint" class="hint"></p>
+    <button id="menu-new" class="danger">🌱 Nouvelle île</button>
+    <button id="menu-close">Fermer</button>
+  </div>
+</div>
+
+<div id="modal-help" class="modal" hidden>
+  <div class="panel help">
+    <h2>Comment jouer</h2>
+    <ul>
+      <li>👁️ <b>Observer</b> : touchez un habitant pour voir ses besoins, ses amis et son activité ; touchez un bâtiment pour voir son intérieur.</li>
+      <li>🧭 <b>Caméra</b> : glissez pour vous déplacer, pincez (ou molette) pour zoomer. Sur PC : flèches/ZQSD.</li>
+      <li>🏠 <b>Bâtir</b> : choisissez un bâtiment, touchez l’emplacement puis ✓. Les maisons fournissent des lits, les postes de travail emploient les habitants.</li>
+      <li>🌳🏮🪑🧱 <b>Décorer</b> : nature, décorations, meubles (dans les bâtiments) et sols. Activez 🖌️ pour peindre en glissant.</li>
+      <li>🏝️ <b>Terrain</b> : remblayez la mer ou agrandissez l’île d’un coup.</li>
+      <li>🧑 <b>Habitants</b> : créez de nouveaux colons. Ils travaillent, mangent, dorment, discutent, se lient d’amitié… et peuvent mourir de faim ou sous les crocs des loups la nuit !</li>
+      <li>🏠/🏚️ à droite : afficher tous les intérieurs (sans toits).</li>
+    </ul>
+    <p class="hint">La partie est sauvegardée automatiquement sur cet appareil.</p>
+    <button id="help-close" class="primary">C’est parti !</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
