@@ -4,7 +4,7 @@ import { clamp, mix } from '../core/util.js';
 import { renderTerrain, waterPattern, tileSprite } from './tiles.js';
 import { objSprite, iconSprite, carrySprite, shadowSprite, glowSprite, flameDraw } from './objects.js';
 import { buildingOps, drawBuildingStatic, wallH, roofRise } from './buildings.js';
-import { charSprite, wolfSprite, drawTool, CHAR_AX, CHAR_AY } from './characters.js';
+import { charSprite, wolfSprite, drawTool, headBox, handPos, rigOf, CHAR_W, CHAR_AX, CHAR_AY } from './characters.js';
 
 export class Renderer {
   constructor(canvas, game) {
@@ -223,8 +223,8 @@ export class Renderer {
       for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2 + this.time * 2; g.fillRect(Math.round(p.x + Math.cos(t) * 8), Math.round(p.y + Math.sin(t) * 4), 1, 1); }
     }
     if (v.sleeping && v.pose === 'bed') {
-      const spr = charSprite(v.app, 'front', 'stand', true);
-      g.drawImage(spr, 0, 0, 16, 12, p.x - 13, p.y - 16, 16, 12);
+      const spr = charSprite(v.app, 'front', 'stand', true), hb = headBox(v.app);
+      g.drawImage(spr, hb.x, hb.y, hb.w, hb.h, p.x - 13, p.y - 16, hb.w, hb.h);
       this.drawIcon(g, v, p.x - 4, p.y - 16);
       return;
     }
@@ -232,7 +232,7 @@ export class Renderer {
     g.drawImage(sh.c, p.x - sh.ax, p.y - sh.ay);
     if (v.sleeping) {
       const spr = charSprite(v.app, 'front', 'stand', false);
-      g.save(); g.translate(p.x, p.y - 3); g.rotate(-Math.PI / 2); g.drawImage(spr, -CHAR_AY + 2, -8); g.restore();
+      g.save(); g.translate(p.x, p.y - 3); g.rotate(-Math.PI / 2); g.drawImage(spr, -CHAR_AY + 2, -CHAR_AX); g.restore();
       this.drawIcon(g, v, p.x, p.y - 10);
       return;
     }
@@ -247,14 +247,17 @@ export class Renderer {
     g.globalAlpha = 1;
     const tool = v.job === 'guard' ? 'spear' : v.tool;
     if (tool && v.view === 'front') {
-      const hx = v.flip ? x + 3 : x + 12;
-      drawTool(g, tool, hx, y + 17, v.flip, pose === 'workA');
+      const hp = handPos(v.app, pose);
+      const hx = v.flip ? x + CHAR_W - 1 - hp.x : x + hp.x;
+      drawTool(g, tool, hx, y + hp.y, v.flip, pose === 'workA');
     }
-    if (v.carry) { const c = carrySprite(v.carry.res); g.drawImage(c.c, p.x - c.ax + (v.flip ? -6 : 6), y + 15 - c.ay); }
-    this.drawIcon(g, v, p.x, y + 1);
+    const rg = rigOf(v.app);
+    if (v.carry) { const c = carrySprite(v.carry.res); g.drawImage(c.c, p.x - c.ax + (v.flip ? -8 : 8), y + rg.ty + 4 - c.ay); }
+    const top = y + rg.hy - 4;
+    this.drawIcon(g, v, p.x, top);
     if (v.hp < v.maxHp * 0.99 && (v.hurt > 0 || v.hp < v.maxHp * 0.6)) {
-      g.fillStyle = '#3a1a1a'; g.fillRect(p.x - 6, y - 3, 12, 2);
-      g.fillStyle = v.hp > 50 ? '#6ad04a' : '#e05040'; g.fillRect(p.x - 6, y - 3, Math.max(1, Math.round((12 * v.hp) / v.maxHp)), 2);
+      g.fillStyle = '#3a1a1a'; g.fillRect(p.x - 6, top - 3, 12, 2);
+      g.fillStyle = v.hp > v.maxHp / 2 ? '#6ad04a' : '#e05040'; g.fillRect(p.x - 6, top - 3, Math.max(1, Math.round((12 * v.hp) / v.maxHp)), 2);
     }
   }
 
@@ -314,7 +317,7 @@ export class Renderer {
     const v = this.game.selectedVillager();
     if (v) {
       const p = this.entPos(v.x, v.y);
-      const c = this.worldToClient(p.x, p.y - 30);
+      const c = this.worldToClient(p.x, p.y - CHAR_AY + rigOf(v.app).hy - 10);
       ctx.font = `700 ${12 * dpr}px system-ui, sans-serif`;
       ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(20,14,10,0.85)'; ctx.fillStyle = '#ffe9a8';
       ctx.strokeText(v.name, c.x * dpr, c.y * dpr); ctx.fillText(v.name, c.x * dpr, c.y * dpr);
@@ -323,7 +326,7 @@ export class Renderer {
     this.floats = this.floats.filter((f) => (f.t += dt) < 1.6);
     for (const f of this.floats) {
       const p = this.entPos(f.x, f.y);
-      const c = this.worldToClient(p.x, p.y - 26);
+      const c = this.worldToClient(p.x, p.y - 30);
       ctx.globalAlpha = Math.min(1, (1.6 - f.t) * 2);
       const y = (c.y - f.t * 22) * dpr;
       ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(20,14,10,0.85)'; ctx.fillStyle = f.color;

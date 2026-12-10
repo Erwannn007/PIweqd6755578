@@ -64,7 +64,7 @@ export const BUILDINGS = {
     furniture: [['stall', 0, 0], ['crate', 1, 0]],
   },
   tower: {
-    name: 'Tour de garde', desc: 'Les gardes y prennent leur poste.', w: 2, h: 2, walls: 'stone', wallH: 38, slits: true,
+    name: 'Tour de garde', desc: 'Les gardes y prennent leur poste.', w: 2, h: 2, walls: 'stone', wallH: 50, slits: true,
     roof: '#4a5a7a', floor: 'stone', cost: { wood: 20, stone: 25 }, job: 'guard', slots: 2,
     furniture: [['weaponrack', 0, 0]],
   },

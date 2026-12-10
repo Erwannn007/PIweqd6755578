@@ -7,6 +7,7 @@ import { Renderer } from './render/renderer.js';
 import { Input } from './input.js';
 import { UI } from './ui/ui.js';
 import { CHAR_AY } from './render/characters.js';
+import { raceHp } from './data/appearance.js';
 
 class Game {
   constructor() {
@@ -87,8 +88,9 @@ class Game {
     v.name = data.name; v.age = data.age; v.app = { ...data.app };
     if (v.job !== data.job) { v.job = data.job; v.work = 0; endTask(v, true); }
     v.traits = [...data.traits];
-    v.maxHp = v.traits.includes('sturdy') ? 130 : 100;
-    v.hp = Math.min(v.hp, v.maxHp);
+    const ratio = v.hp / v.maxHp;
+    v.maxHp = raceHp(v.app, v.traits);
+    v.hp = Math.min(v.maxHp, Math.round(ratio * v.maxHp));
     this.sim.assign();
   }
   setJob(v, job) { v.job = job; v.work = 0; endTask(v, true); this.sim.assign(); }
@@ -123,8 +125,8 @@ class Game {
     let best = null, bd = Infinity;
     for (const v of this.sim.villagers) {
       const p = this.renderer.entPos(v.x, v.y);
-      if (wx < p.x - 8 || wx > p.x + 8 || wy < p.y - CHAR_AY || wy > p.y + 2) continue;
-      const d = Math.abs(wy - (p.y - 10)) + Math.abs(wx - p.x);
+      if (wx < p.x - 10 || wx > p.x + 10 || wy < p.y - CHAR_AY + 6 || wy > p.y + 2) continue;
+      const d = Math.abs(wy - (p.y - 14)) + Math.abs(wx - p.x);
       if (d < bd) { bd = d; best = v; }
     }
     return best;

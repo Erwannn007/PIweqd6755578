@@ -3,6 +3,7 @@
 import { BUILDINGS, OBJECTS, JOB_RES, RES_INFO, TREE_TYPES } from '../data/catalog.js';
 import { findPath, followPath, faceTo } from '../world/path.js';
 import { pick, chance } from '../core/util.js';
+import { raceOf } from '../data/appearance.js';
 
 export const has = (v, t) => v.traits.includes(t);
 
@@ -17,7 +18,7 @@ export function isWorkTime(v, h) {
   if (has(v, 'lazy')) e -= 1;
   return h >= s && h < e;
 }
-export const workSpeed = (v) => (has(v, 'hardworking') ? 1.3 : has(v, 'lazy') ? 0.75 : 1);
+export const workSpeed = (v) => (has(v, 'hardworking') ? 1.3 : has(v, 'lazy') ? 0.75 : 1) * (raceOf(v.app).bonus[v.job] || 1);
 
 const go = (to, opts = {}) => ({ k: 'go', to, opts });
 const wait = (hours, o = {}) => ({ k: 'wait', hours, ...o });

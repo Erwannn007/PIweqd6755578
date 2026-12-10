@@ -1,5 +1,5 @@
 // Service worker : le jeu fonctionne hors ligne. Changez VERSION à chaque mise en ligne.
-const VERSION = 'hameau-v1';
+const VERSION = 'hameau-v2';
 const FILES = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

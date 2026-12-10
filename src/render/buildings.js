@@ -12,7 +12,7 @@ const STYLES = {
   stone: { light: '#b0ab9e', dark: '#959083', beam: '#6f6a60', beamD: '#5e5a52', base: '#86817a', baseD: '#726e66' },
 };
 
-export const wallH = (d) => d.wallH || 22;
+export const wallH = (d) => d.wallH || 30;
 export const roofRise = (d) => Math.round(Math.min(d.w, d.h) * 5.5 + 4);
 export const doorDx = (d) => Math.floor(d.w / 2);
 
@@ -21,14 +21,14 @@ function wallPix(st, orient, i, k, H, kind, lit) {
   const L = orient === 'p';
   const main = L ? S.light : S.dark, beam = L ? S.beam : S.beamD, base = L ? S.base : S.baseD;
   if (k === H - 1) return beam;
-  if (kind === 'door' && i >= 5 && i <= 10 && k < 13) {
-    if (i === 5 || i === 10 || k === 12) return beam;
-    if (k === 6 && i === 9) return '#d8b048';
+  if (kind === 'door' && i >= 5 && i <= 10 && k < 22) {
+    if (i === 5 || i === 10 || k === 21) return beam;
+    if (k === 10 && i === 9) return '#d8b048';
     return i === 7 || i === 8 ? '#4e3220' : '#5c3c26';
   }
-  if (kind === 'window' && i >= 5 && i <= 10 && k >= 9 && k <= 15) {
-    if (i === 5 || i === 10 || k === 9 || k === 15 || i === 7 || k === 12) return beam;
-    return lit ? (k > 12 ? '#ffe08a' : '#ffd060') : (k > 12 ? '#4a6a96' : '#2c4468');
+  if (kind === 'window' && i >= 5 && i <= 10 && k >= 12 && k <= 22) {
+    if (i === 5 || i === 10 || k === 12 || k === 22 || i === 7 || k === 17) return beam;
+    return lit ? (k > 17 ? '#ffe08a' : '#ffd060') : (k > 17 ? '#4a6a96' : '#2c4468');
   }
   if (kind === 'slit' && (i === 7 || i === 8) && k >= H - 16 && k <= H - 9) return lit ? '#ffd060' : '#20263a';
   if (st === 'timber') {

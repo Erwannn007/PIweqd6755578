@@ -2,6 +2,7 @@
 import { World } from '../world/world.js';
 import { T, OBJECTS } from '../data/catalog.js';
 import { hash2 } from './util.js';
+import { raceHp } from '../data/appearance.js';
 
 const KEY = 'hameau-save-v1';
 
@@ -54,7 +55,7 @@ export function newGameState(seed = (Math.random() * 1e9) | 0) {
 export function makeVillager(id, data, pos) {
   return hydrate({
     id, name: data.name, age: data.age, app: { ...data.app }, job: data.job, traits: [...data.traits],
-    hp: data.traits.includes('sturdy') ? 130 : 100, maxHp: data.traits.includes('sturdy') ? 130 : 100,
+    hp: raceHp(data.app, data.traits), maxHp: raceHp(data.app, data.traits),
     hunger: 85, energy: 90, social: 70, x: pos.x + 0.5, y: pos.y + 0.5, rel: {}, carry: null, home: 0, bed: 0, work: 0,
   });
 }

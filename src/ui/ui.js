@@ -4,6 +4,7 @@ import { objSprite } from '../render/objects.js';
 import { tileSprite } from '../render/tiles.js';
 import { buildingPreview } from '../render/buildings.js';
 import { drawBust } from '../render/characters.js';
+import { raceOf } from '../data/appearance.js';
 import { Creator } from './creator.js';
 
 const $ = (id) => document.getElementById(id);
@@ -242,7 +243,7 @@ export class UI {
     sh.innerHTML = `
       <div class="sh-head">
         <canvas id="sh-portrait" width="64" height="72"></canvas>
-        <div class="sh-title"><b>${esc(v.name)}</b><span>${v.age} ans · <span id="sh-mood"></span></span>
+        <div class="sh-title"><b>${esc(v.name)}</b><span>${raceOf(v.app).name} · ${v.age} ans · <span id="sh-mood"></span></span>
         <span class="sh-act" id="sh-act"></span></div>
         <button class="x" id="sh-close">✕</button>
       </div>

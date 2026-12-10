@@ -1,5 +1,5 @@
 // Créateur de personnages : apparence, identité, métier, traits + bouton Aléatoire.
-import { FIELDS, randomCitizen, randomName, randomAppearance, randomTraits } from '../data/appearance.js';
+import { FIELDS, RACES, randomCitizen, randomName, randomAppearance, randomTraits } from '../data/appearance.js';
 import { JOBS, TRAITS } from '../data/catalog.js';
 import { charSprite, CHAR_W, CHAR_H } from '../render/characters.js';
 
@@ -126,10 +126,23 @@ export class Creator {
         next.onclick = () => { st.app[f.k] = (st.app[f.k] + 1) % n; this.render(); };
         ctl.append(prev, val, next);
         row.appendChild(ctl);
+        if (f.k === 'race') {
+          row.style.gridColumn = '1 / -1';
+          const r = RACES[st.app.race | 0];
+          const JN = { farmer: 'fermier', woodcutter: 'bûcheron', miner: 'mineur', merchant: 'marchand', guard: 'garde' };
+          const bon = Object.entries(r.bonus).map(([j, m]) => `${JN[j]} +${Math.round((m - 1) * 100)} %`).join(', ');
+          const hp = r.hp === 1 ? '' : ` · santé ${r.hp > 1 ? '+' : ''}${Math.round((r.hp - 1) * 100)} %`;
+          const hint = document.createElement('div');
+          hint.className = 'cr-hint';
+          hint.textContent = `${r.desc} (${bon}${hp})`;
+          box.appendChild(row);
+          box.appendChild(hint);
+          continue;
+        }
       } else {
         const sw = document.createElement('div');
         sw.className = 'swatches';
-        f.pal.forEach((c, i) => {
+        (typeof f.pal === 'function' ? f.pal(st.app) : f.pal).forEach((c, i) => {
           const b = document.createElement('button');
           b.className = 'sw' + (st.app[f.k] === i ? ' on' : '');
           b.style.background = c;
