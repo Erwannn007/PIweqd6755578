@@ -1,57 +1,58 @@
-// Personnages en pixel art (24x40, pieds en (12, 37)), style « fiche de personnages fantasy » :
-// pas de contour noir, chaque matière a sa rampe de 4 tons décalés en teinte, l'ombrage
-// (lumière en haut à gauche) et le contour coloré sont calculés automatiquement.
+// Personnages en pixel art (toile 24x40, pieds en (12, 37)), style « fiche de personnages fantasy » :
+// aucun contour, aplats de 2-3 tons, petites têtes, vue de 3/4 tournée vers la droite,
+// plis du tissu en traînées sombres. Les races changent silhouette, tête, cornes et queue.
 import { makeCanvas, outline } from './pixel.js';
 import { shade, mix } from '../core/util.js';
 import { HAIR_COL, EYE_COL, CLOTH, SHOES, raceOf, skinOf } from '../data/appearance.js';
 
 const cache = new Map();
 export const CHAR_W = 24, CHAR_H = 40, CHAR_AX = 12, CHAR_AY = 37;
-const W = CHAR_W, H = CHAR_H, FOOT = 36;
+const W = CHAR_W, H = CHAR_H, FOOT = 37;
 
-// ---- Rampes de couleurs -------------------------------------------------------------
+// ---- Couleurs : 4 tons par matière (0 pli profond, 1 ombre, 2 base, 3 lumière) ----------
 const rampCache = new Map();
 function ramp(c) {
   let r = rampCache.get(c);
-  if (r) return r;
-  r = [mix(shade(c, 0.56), '#2a1838', 0.28), mix(shade(c, 0.78), '#3a2448', 0.12), c, mix(shade(c, 1.2), '#fff2d0', 0.16)];
-  r.ol = mix(shade(c, 0.36), '#140a1c', 0.5);
-  rampCache.set(c, r);
+  if (!r) {
+    r = [mix(shade(c, 0.5), '#1c1424', 0.3), mix(shade(c, 0.74), '#2c1c30', 0.12), c, mix(shade(c, 1.16), '#fff0d0', 0.1)];
+    rampCache.set(c, r);
+  }
   return r;
 }
 const C = {
-  cream: ramp('#ece2cc'), belt: ramp('#5e3c26'), gold: ramp('#e6be4a'), steel: ramp('#9ca4b2'), bone: ramp('#ece0c4'),
-  horn: ramp('#5a3a4e'), wood: ramp('#9a7a52'), leaf: ramp('#5aa84a'), red: ramp('#c8463a'), white: ramp('#f4f0ea'),
-  pink: ramp('#e87a8a'), yellow: ramp('#f0d040'), straw: ramp('#e0c068'), leather: ramp('#7a5232'), lens: ramp('#bfe0ec'),
+  cream: ramp('#e4d8c0'), belt: ramp('#5a3624'), gold: ramp('#e8a43a'), steel: ramp('#9a9896'), bone: ramp('#d8b47a'),
+  horn: ramp('#4a3038'), wood: ramp('#6e3e26'), leaf: ramp('#6ab83a'), red: ramp('#b8402e'), white: ramp('#ece6dc'),
+  pink: ramp('#e07a9a'), straw: ramp('#d8b060'), leather: ramp('#7a4a2a'), lens: ramp('#a8dce8'), dark: ramp('#2a2228'),
 };
 
 // ---- Gabarits ---------------------------------------------------------------------------
-const RIG = { normal: { hy: 12, th: 9 }, tall: { hy: 9, th: 10 }, short: { hy: 18, th: 5 } };
+// lg : longueur des jambes (bottes comprises), th : hauteur du torse
+const RIG = { normal: { lg: 8, th: 8 }, tall: { lg: 9, th: 9 }, short: { lg: 5, th: 6 } };
 export function rigOf(a) {
   const race = raceOf(a), r = RIG[race.h] || RIG.normal;
-  const hy = r.hy, ty = hy + 8, th = r.th, ly = ty + th;
-  const robust = a.body === 1;
-  const tw = (robust ? 8 : 6) + (race.big ? 2 : 0);
-  const tx0 = 12 - tw / 2, tx1 = tx0 + tw - 1;
   const bovine = race.head === 'bovine';
-  return { hy, ty, th, ly, tx0, tx1, tw, robust, race, hx0: bovine ? 7 : 8, hx1: bovine ? 16 : 15, sl: th - 2 };
+  const ly = FOOT + 1 - r.lg, th = r.th, ty = ly - th, hh = bovine ? 6 : 5, hy = ty - hh;
+  const robust = a.body === 1;
+  const tw = (robust ? 7 : 5) + (race.big ? 2 : 0);
+  const tx0 = 12 - Math.floor(tw / 2), tx1 = tx0 + tw - 1;
+  return { hy, hh, ty, th, ly, tx0, tx1, tw, robust, race, hx0: 10, hx1: bovine ? 15 : 14 };
 }
-// Zone de la tête (pour le lit et les portraits)
-export function headBox(a) { return { x: 4, y: rigOf(a).hy - 4, w: 16, h: 12 }; }
-// Position de la main droite (vue de face, non retournée)
+// Zone de la tête (lit, portraits)
+export function headBox(a) { return { x: 4, y: rigOf(a).hy - 5, w: 16, h: 12 }; }
+// Main avant (vue non retournée)
 export function handPos(a, pose) {
   const r = rigOf(a);
-  if (pose === 'workA') return { x: r.tx1 + 1, y: r.ty - 6 };
-  if (pose === 'workB') return { x: r.tx1 + 2, y: r.ty + 6 };
-  return { x: r.tx1 + 1, y: r.ty + r.sl + 1 };
+  if (pose === 'workA') return { x: r.tx1 + 1, y: r.ty - 3 };
+  if (pose === 'workB') return { x: r.tx1 + 3, y: r.ty + 2 };
+  return { x: r.tx1 + 1, y: r.ty + r.th - 1 };
 }
 
 export function appKey(a) {
   return [a.race | 0, a.body, a.skin, a.hair, a.hairColor, a.eyes, a.beard, a.top, a.topColor, a.bottomColor, a.shoes, a.hat, a.hatColor, a.acc, a.accColor].join(',');
 }
 
-// ---- Grille de dessin ----------------------------------------------------------------
-// f : 1 = détail (pas d'ombrage auto), 2 = projette une ombre sur le pixel du dessous
+// ---- Grille --------------------------------------------------------------------------
+// f : 1 = détail (ton fixe), 4 = tissu (reçoit des plis)
 function grid() {
   const G = { r: new Array(W * H).fill(null), t: new Uint8Array(W * H), f: new Uint8Array(W * H) };
   G.R = (x, y, w, h, rp, t = 2, f = 0) => {
@@ -64,28 +65,23 @@ function grid() {
   G.X = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) G.r[y * W + x] = null; };
   return G;
 }
+const hsh = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-function bake(G) {
+function bake(G, seed) {
   const m = makeCanvas(W, H);
   const img = m.g.createImageData(W, H), d = img.data;
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : G.r[y * W + x]);
-  const put = (k, hex) => { const n = parseInt(hex.slice(1), 16); d[k * 4] = n >> 16; d[k * 4 + 1] = (n >> 8) & 255; d[k * 4 + 2] = n & 255; d[k * 4 + 3] = 255; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x, rp = G.r[k];
-    if (!rp) {
-      // Contour coloré : teinte la plus sombre de la matière voisine
-      const n = at(x, y + 1) || at(x - 1, y) || at(x + 1, y) || at(x, y - 1);
-      if (n) put(k, n.ol);
-      continue;
-    }
+    if (!rp) continue;
     let t = G.t[k];
     if (!(G.f[k] & 1)) {
-      const right = at(x + 1, y), below = at(x, y + 1), up = at(x, y - 1);
-      if (!right || !below) t = Math.max(0, t - 1);
-      else if (up && up !== rp && (G.f[k - W] & 2)) t = Math.max(1, t - 1);
-      else if (!up && t === 2) t = 3;
+      if (!at(x - 1, y) && t > 1) t = 1;                                  // côté dos dans l'ombre
+      else if (!at(x, y - 1) && t === 2 && at(x + 1, y)) t = 3;          // dessus éclairé
+      if ((G.f[k] & 4) && t === 2 && at(x, y - 1) === rp && hsh(x, y >> 2, seed) < 0.22) t = 1; // plis
     }
-    put(k, rp[t]);
+    const n = parseInt(rp[t].slice(1), 16);
+    d[k * 4] = n >> 16; d[k * 4 + 1] = (n >> 8) & 255; d[k * 4 + 2] = n & 255; d[k * 4 + 3] = 255;
   }
   m.g.putImageData(img, 0, 0);
   return m.c;
@@ -98,7 +94,8 @@ export function charSprite(a, view, pose, flip) {
   if (c) return c;
   const G = grid();
   drawChar(G, a, view, pose);
-  c = bake(G);
+  let seed = 0; for (const ch of appKey(a)) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+  c = bake(G, seed);
   if (flip) {
     const f = makeCanvas(W, H);
     f.g.translate(W, 0); f.g.scale(-1, 1); f.g.drawImage(c, 0, 0);
@@ -113,7 +110,7 @@ function drawChar(G, a, view, pose) {
   const { R, P, X } = G;
   const back = view === 'back';
   const rg = rigOf(a);
-  const { hy, ty, th, ly, tx0, tx1, tw, race, hx0, hx1, sl } = rg;
+  const { hy, hh, ty, th, ly, tx0, tx1, tw, race } = rg;
   const SK = ramp(skinOf(a));
   const HC = ramp(HAIR_COL[a.hairColor] || HAIR_COL[0]);
   const TOP = ramp(CLOTH[a.topColor] || CLOTH[0]);
@@ -122,242 +119,185 @@ function drawChar(G, a, view, pose) {
   const HAT = ramp(CLOTH[a.hatColor] || CLOTH[0]);
   const ACC = ramp(CLOTH[a.accColor] || CLOTH[0]);
   const EYE = ramp(EYE_COL[a.eyes] || EYE_COL[0]);
-  const top = a.top | 0;
+  const top = a.top | 0, head = race.head;
+  const CL = 4; // drapeau tissu
 
-  // Queue (derrière le corps en vue de face)
-  const tail = (x0, y0) => {
+  // Queue (derrière, côté dos = gauche)
+  const tail = () => {
+    const x = tx0 - 1, y = ly - 1;
     switch (race.tail) {
-      case 'tuft': P(x0, y0 + 1, SK); P(x0 + 1, y0 + 2, SK); P(x0 + 2, y0 + 3, SK); P(x0 + 2, y0 + 4, SK); R(x0 + 2, y0 + 5, 2, 2, HC, 1); break;
-      case 'cat': P(x0, y0 + 1, SK); P(x0 + 1, y0 + 1, SK); P(x0 + 2, y0, SK); P(x0 + 2, y0 - 1, SK); P(x0 + 2, y0 - 2, SK); P(x0 + 3, y0 - 3, SK); P(x0 + 3, y0 - 4, SK, 3); break;
-      case 'thick': R(x0 - 2, y0 + 1, 3, 3, SK); R(x0, y0 + 3, 3, 2, SK); R(x0 + 2, y0 + 4, 2, 2, SK); P(x0 + 4, y0 + 5, SK); break;
-      case 'spade': P(x0, y0, SK); P(x0 + 1, y0 + 1, SK); P(x0 + 2, y0 + 2, SK); P(x0 + 2, y0 + 3, SK); P(x0 + 3, y0 + 4, SK); R(x0 + 2, y0 + 5, 3, 1, SK); P(x0 + 3, y0 + 6, SK); P(x0 + 3, y0 + 4, SK, 3); break;
+      case 'tuft': P(x, y, SK, 1); P(x - 1, y + 1, SK, 1); P(x - 2, y + 2, SK, 1); P(x - 2, y + 3, SK, 1); R(x - 3, y + 4, 2, 2, HC, 1); break;
+      case 'cat': P(x, y, SK, 1); P(x - 1, y, SK, 1); P(x - 2, y - 1, SK, 1); P(x - 3, y - 2, SK, 1); P(x - 3, y - 3, SK, 2); P(x - 2, y - 4, SK, 2); break;
+      case 'thick': R(x - 1, y - 1, 2, 3, SK, 1); R(x - 2, y + 1, 2, 3, SK, 1); R(x - 4, y + 3, 3, 2, SK, 1); R(x - 6, y + 5, 3, 1, SK, 1); P(x - 7, y + 6, SK, 1); R(x - 3, y + 5, 2, 1, SK, 2); break;
+      case 'spade': P(x, y, SK, 1); P(x - 1, y + 1, SK, 1); P(x - 2, y + 2, SK, 1); P(x - 3, y + 3, SK, 1); P(x - 3, y + 4, SK, 1); R(x - 5, y + 5, 3, 1, SK, 2); P(x - 4, y + 6, SK, 2); P(x - 4, y + 4, SK, 2); break;
     }
   };
-  const capeBottom = Math.min(FOOT - 1, ly + 5);
-  if (!back) {
-    if (a.acc === 4) R(tx0 - 2, ty + 1, tw + 4, capeBottom - ty, ACC, 1);
-    if (race.tail) tail(tx1 + 1, ly);
-  }
+  if (race.tail) tail();
 
-  // Jambes et chaussures
-  const lw = rg.robust || race.big ? 3 : 2, lxL = 11 - lw, lxR = 13;
-  const lL = pose === 'walkA' ? 1 : 0, rL = pose === 'walkB' ? 1 : 0;
-  R(lxL, ly, lw, FOOT - lL - ly, PANTS);
-  R(lxR, ly, lw, FOOT - rL - ly, PANTS);
-  R(11, ly, 2, 1, PANTS, 1);
-  R(lxL, FOOT - lL, lw, 2, SHOE); R(lxR, FOOT - rL, lw, 2, SHOE);
-  if (!back) { P(lxL - 1, FOOT + 1 - lL, SHOE); P(lxR + lw, FOOT + 1 - rL, SHOE); }
+  // Cape : pan derrière le dos
+  if (a.acc === 4) R(tx0 - 2, ty + 1, back ? tw + 3 : 3, Math.min(FOOT - 1, ly + 4) - ty, ACC, 1, CL);
 
-  // Bas des vêtements
-  if (top === 2) { R(tx0 - 1, ly - 1, tw + 2, FOOT - ly + 1, TOP); R(tx0 - 1, FOOT - 1, tw + 2, 1, TOP, 1); if (!back) R(11, ly, 2, FOOT - ly - 1, TOP, 1); }
-  else if (top === 5) { if (back) R(tx0, ly, tw, 4, TOP); else { R(tx0, ly, 2, 4, TOP); R(tx1 - 1, ly, 2, 4, TOP); } }
-  else if (top === 0 || top === 3) R(tx0, ly, tw, th > 6 ? 2 : 1, top === 3 ? C.cream : TOP);
-  if (top === 3 && back) R(tx0, ly, tw, th > 6 ? 2 : 1, TOP);
+  // Jambes (jambe arrière dans l'ombre)
+  const lw = tw >= 7 ? 3 : 2;
+  let bx = tx0, fx = tx1 - lw + 1;
+  if (pose === 'walkA') { bx -= 1; fx += 1; }
+  if (pose === 'walkB') { bx += 1; fx -= 1; }
+  const leg = (x, t) => {
+    R(x, ly, lw, FOOT - 1 - ly, PANTS, t, CL);
+    R(x, FOOT - 1, lw, 2, SHOE, t); P(x + lw, FOOT, SHOE, t);
+  };
+  leg(bx, 1); leg(fx, 2);
 
   // Torse
-  const body = top === 1 || (top === 3 && false) ? C.cream : top === 4 ? C.steel : TOP;
-  R(tx0, ty, tw, th, body);
-  if (top !== 4) R(tx0, ty, 1, th, body, 3);
+  const body = top === 1 ? C.cream : top === 4 ? C.steel : TOP;
+  R(tx0, ty, tw, th, body, 2, CL);
   switch (top) {
-    case 0:
-      R(tx0, ly - 2, tw, 1, C.belt); if (!back) { P(11, ly - 2, C.gold, 2, 1); P(11, ty, SK, 2, 1); P(12, ty, SK, 2, 1); P(12, ty + 1, SK, 1, 1); }
+    case 0: // tunique : jupe + ceinture
+      R(tx0, ly, tw, th > 6 ? 2 : 1, TOP, 2, CL); R(tx0, ly - 2, tw, 1, C.belt); if (!back) P(tx1 - 1, ly - 2, C.gold, 2, 1);
       break;
-    case 1:
-      if (back) R(tx0, ty, tw, th, TOP); else { R(tx0, ty, 2, th, TOP); R(tx1 - 1, ty, 2, th, TOP); P(12, ty + 2, C.belt, 1, 1); P(12, ty + 4, C.belt, 1, 1); }
+    case 1: // chemise + gilet
+      if (back) R(tx0, ty, tw, th, TOP, 2, CL); else { R(tx0, ty, 2, th, TOP, 2, CL); P(tx1, ty + 1, TOP); R(tx1, ty + 2, 1, th - 2, TOP); }
       R(tx0, ly - 1, tw, 1, C.belt);
       break;
-    case 2:
-      R(tx0, ty + Math.min(4, th - 2), tw, 1, TOP, 1);
-      if (!back) { P(11, ty, SK, 2, 1); P(12, ty, SK, 2, 1); }
+    case 2: { // robe longue
+      for (let y = ly - 1; y < FOOT - 1; y++) { const k = Math.floor((y - ly + 1) / 3); R(tx0 - k, y, tw + k * 2, 1, TOP, 2, CL); }
+      R(tx0 - 2, FOOT - 2, tw + 4, 1, TOP, 1);
+      R(tx0, ty + Math.min(3, th - 3), tw, 1, ACC, 1);
+      if (!back) P(12, ty, SK);
       break;
-    case 3:
+    }
+    case 3: // tablier
+      R(tx0, ly, tw, th > 6 ? 2 : 1, TOP, 2, CL);
       if (back) R(tx0, ly - 3, tw, 1, C.cream);
-      else { R(tx0 + 1, ty + 2, tw - 2, th, C.cream); P(tx0 + 1, ty, C.cream); P(tx0 + 1, ty + 1, C.cream); P(tx1 - 1, ty, C.cream); P(tx1 - 1, ty + 1, C.cream); R(tx0 + 2, ty + 4, tw - 4, 2, C.cream, 1); }
+      else { R(tx0 + 1, ty + 2, tw - 1, th + 1, C.cream, 2, CL); P(tx0 + 2, ty, C.cream); P(tx0 + 2, ty + 1, C.cream); }
       break;
-    case 4:
-      R(tx0, ty, tw, 1, C.steel, 3);
-      if (!back) { R(10, ty + 1, 4, th - 1, TOP); R(10, ty + 1, 1, th - 1, TOP, 3); }
+    case 4: // armure
       R(tx0, ly - 1, tw, 1, C.belt);
-      if (!back) P(12, ly - 1, C.gold, 2, 1);
+      if (!back) { R(tx0 + 2, ty + 1, tw - 3, th + 2, TOP, 2, CL); P(tx0 + 2, ly - 1, C.belt); }
       break;
-    case 5:
+    case 5: // long manteau
+      R(tx0, ly, tw, Math.min(5, FOOT - 2 - ly), TOP, 2, CL);
+      if (!back) { R(tx1 - 1, ty + 1, 1, th + 4, TOP, 0); for (let y = ty + 2; y < ly; y += 2) P(tx1, y, C.gold, 3, 1); }
       R(tx0, ty, tw, 1, TOP, 3);
-      if (!back) { R(12, ty + 1, 1, th - 1, TOP, 1, 1); for (let y = ty + 2; y < ly; y += 2) P(11, y, C.gold, 2, 1); }
       break;
   }
 
-  // Bras
+  // Bras arrière
   const SLV = top === 1 ? C.cream : top === 4 ? C.steel : TOP;
-  const sw = pose === 'walkA' ? -1 : pose === 'walkB' ? 1 : 0;
-  R(tx0 - 2, ty, 2, sl + sw, SLV); R(tx0 - 2, ty + sl + sw, 2, 2, SK);
-  const raised = pose === 'workA';
-  const rightArm = () => {
-    if (raised) { R(tx1 + 1, ty - 5, 2, 6, SLV); R(tx1 + 1, ty - 7, 2, 2, SK); }
-    else if (pose === 'workB') { R(tx1 + 1, ty, 2, 3, SLV); R(tx1 + 2, ty + 3, 2, 2, SLV); R(tx1 + 2, ty + 5, 2, 2, SK); }
-    else { R(tx1 + 1, ty, 2, sl - sw, SLV); R(tx1 + 1, ty + sl - sw, 2, 2, SK); }
-  };
-  if (!raised) rightArm();
-  if (top === 4) { R(tx0 - 2, ty, 3, 2, C.steel); R(tx1, ty, 3, 2, C.steel); P(tx0 - 1, ty, C.steel, 3); }
-
-  // Cape (vue de dos)
-  if (back && a.acc === 4) { R(tx0 - 2, ty, tw + 4, capeBottom - ty + 1, ACC); R(tx0 - 2, capeBottom, tw + 4, 1, ACC, 1); R(tx0, ty + 2, 1, capeBottom - ty - 3, ACC, 1, 1); }
+  const aw = tw >= 7 ? 2 : 1;
+  const sw = pose === 'walkA' ? 1 : pose === 'walkB' ? -1 : 0;
+  R(tx0 - aw, ty + 1, aw, th - 2 - sw, SLV, 1, CL); R(tx0 - aw, ty + th - 1 - sw, aw, 1, SK, 1);
 
   // Tête
-  const head = race.head;
-  R(hx0, hy, hx1 - hx0 + 1, 8, SK, 2, 2);
-  X(hx0, hy); X(hx1, hy); X(hx0, hy + 7); X(hx1, hy + 7);
-  if (head === 'bovine') { X(hx0 + 1, hy + 7); X(hx1 - 1, hy + 7); }
-  if (!back) {
-    R(hx0 + 1, hy + 2, 1, 4, SK, 3, 2);
-    if (head === 'bovine') {
-      const MUZ = ramp(mix(skinOf(a), '#e8b8a8', 0.55));
-      R(9, hy + 5, 6, 3, MUZ, 2, 2); X(9, hy + 7); X(14, hy + 7);
-      P(10, hy + 6, MUZ, 0, 1); P(13, hy + 6, MUZ, 0, 1);
-      P(9, hy + 3, EYE, 0, 1); P(14, hy + 3, EYE, 0, 1); P(9, hy + 2, SK, 1, 1); P(14, hy + 2, SK, 1, 1);
-    } else if (head === 'lizard') {
-      const BEL = ramp(mix(skinOf(a), '#f0e0b0', 0.45));
-      R(9, hy + 6, 6, 2, BEL, 2, 2); X(9, hy + 7); X(14, hy + 7);
-      R(9, hy + 5, 6, 1, SK, 1, 1);
-      P(11, hy + 4, SK, 0, 1); P(12, hy + 4, SK, 0, 1);
-      P(9, hy + 3, EYE, 3, 1); P(14, hy + 3, EYE, 3, 1); P(10, hy + 3, SK, 0, 1); P(13, hy + 3, SK, 0, 1);
-    } else {
-      P(10, hy + 3, EYE, 0, 1); P(10, hy + 4, EYE, 2, 1); P(13, hy + 3, EYE, 0, 1); P(13, hy + 4, EYE, 2, 1);
-      if (head === 'cat') {
-        const MUZ = ramp(mix(skinOf(a), '#fff0e0', 0.6));
-        R(10, hy + 5, 4, 2, MUZ, 2, 1); P(11, hy + 5, C.pink, 2, 1); P(12, hy + 5, C.pink, 2, 1); P(11, hy + 6, MUZ, 1, 1); P(12, hy + 6, MUZ, 1, 1);
-      } else {
-        P(11, hy + 6, SK, 1, 1); P(12, hy + 6, SK, 1, 1);
-        P(9, hy + 5, ramp(mix(skinOf(a), '#e07070', 0.25)), 2, 1);
-      }
-      if (race.tusks) { P(10, hy + 6, C.bone, 3, 1); P(13, hy + 6, C.bone, 3, 1); P(10, hy + 5, C.bone, 2, 1); P(13, hy + 5, C.bone, 2, 1); }
-    }
-    if (race.scales) { P(9, hy + 1, SK, 1, 1); P(12, hy + 2, SK, 1, 1); P(14, hy + 1, SK, 1, 1); }
-    if (race.leaves) { P(14, hy + 2, SK, 1, 1); P(9, hy + 6, SK, 1, 1); }
+  const hx0 = 10, hx1 = head === 'bovine' ? 15 : 14;
+  R(hx0, hy, hx1 - hx0 + 1, hh, SK);
+  X(hx0, hy + hh - 1);
+  if (head === 'bovine') {
+    X(hx1, hy);
+    R(15, hy + 2, 2, 3, ramp(mix(skinOf(a), '#e8b890', 0.5))); P(16, hy + 3, SK, 0, 1);
+    if (!back) { P(13, hy + 1, ramp('#d8e060'), 2, 1); P(14, hy + 2, SK, 1, 1); }
+  } else if (head === 'lizard') {
+    R(15, hy + 2, 2, 2, SK); P(16, hy + 3, ramp(mix(skinOf(a), '#f0e0b0', 0.4))); R(13, hy + 4, 3, 1, ramp(mix(skinOf(a), '#f0e0b0', 0.4)));
+    if (!back) { P(13, hy + 1, ramp('#f0d040'), 3, 1); P(16, hy + 2, SK, 0, 1); }
+  } else if (!back) {
+    P(12, hy + 2, EYE, 0, 1); P(14, hy + 2, EYE, 0, 1);
+    if (head === 'cat') { R(14, hy + 3, 2, 1, ramp(mix(skinOf(a), '#fff0e0', 0.55))); P(15, hy + 3, C.pink, 2, 1); }
+    else P(15, hy + 2, SK, 2, 1);
+    if (race.tusks) { P(14, hy + 4, C.white, 3, 1); P(12, hy + 4, C.white, 2, 1); }
   }
-  if (!race.ears && !head) { P(hx0 - 1, hy + 4, SK); P(hx1 + 1, hy + 4, SK); }
+  if (race.scales || race.leaves) { P(11, hy + 1, SK, 1, 1); P(13, hy + 3, SK, 1, 1); }
+
+  // Oreilles (côté dos)
+  if (race.ears === 'elf') { P(10, hy + 2, SK); P(9, hy + 1, SK, 1); P(8, hy, SK, 1); }
+  if (race.ears === 'orc') { P(10, hy + 2, SK); P(9, hy + 1, SK, 1); }
+  if (race.ears === 'gob') { P(9, hy + 2, SK, 1); P(8, hy + 1, SK, 1); P(7, hy + 1, SK, 1); P(6, hy, SK, 1); P(15, hy + 1, SK); P(16, hy, SK); }
 
   // Cheveux
   const hs = a.hair | 0;
-  if (head === 'lizard') {
-    if (hs) { P(11, hy - 3, HC, 3); R(11, hy - 2, 2, 2, HC); R(10, hy, 4, 1, HC, 2, 2); if (back) R(11, hy + 1, 2, 7, HC); }
-  } else if (head === 'bovine') {
-    if (hs) { R(10, hy - 1, 4, 2, HC, 2, 2); P(11, hy - 1, HC, 3); if (back) R(9, hy, 6, 5, HC); }
-  } else if (back) hairBack(G, hs, hy, HC);
-  else hairFront(G, hs, hy, HC);
+  if (head === 'lizard') { if (hs) { P(11, hy - 1, HC); P(10, hy - 2, HC); P(9, hy - 1, HC, 1); P(9, hy, HC, 1); P(9, hy + 1, HC, 1); } }
+  else if (head === 'bovine') { if (hs) { R(11, hy - 1, 3, 1, HC); P(12, hy, HC); } }
+  else hair(G, hs, hy, HC, back);
 
-  // Oreilles
-  const ear = (pts, t = 2) => { for (const [x, y] of pts) { P(x, hy + y, SK, t); P(23 - x, hy + y, SK, t); } };
-  if (race.ears === 'elf') ear([[7, 3], [7, 4], [6, 2], [5, 1]]);
-  if (race.ears === 'orc') ear([[7, 3], [7, 4], [6, 2]]);
-  if (race.ears === 'gob') { ear([[7, 3], [7, 4], [6, 3], [6, 4], [5, 3], [4, 2], [3, 2]]); if (!back) { P(6, hy + 4, SK, 1, 1); P(17, hy + 4, SK, 1, 1); } }
-  if (head === 'bovine') ear([[5, 3], [6, 3], [6, 4], [4, 3]]);
-
-  // Pilosité faciale
+  // Barbe
   if (!back && a.beard && !head) {
     const b = a.beard;
-    if (b === 1) { R(10, hy + 6, 4, 1, HC); }
-    if (b >= 2) {
-      R(8, hy + 4, 1, 3, HC); R(15, hy + 4, 1, 3, HC); R(9, hy + 6, 6, 2, HC, 2, 2);
-      if (b === 2) R(10, hy + 8, 4, 1, HC);
-      else { R(8, hy + 7, 8, 4, HC, 2, 2); R(9, hy + 11, 6, 1, HC); R(10, hy + 12, 4, 1, HC); for (let y = hy + 8; y < hy + 12; y += 2) P(11, y, HC, 1, 1); P(9, hy + 7, HC, 3); }
-      P(11, hy + 6, SK, 1, 1); P(12, hy + 6, SK, 1, 1); R(10, hy + 5, 4, 1, HC);
-    }
+    if (b === 1) R(13, hy + 3, 2, 1, HC);
+    if (b === 2) { R(11, hy + 3, 4, 2, HC); P(13, hy + 3, SK, 1, 1); P(13, hy + 5, HC); P(14, hy + 5, HC); }
+    if (b === 3) { R(11, hy + 3, 5, 3, HC); R(12, hy + 6, 4, 2, HC); R(13, hy + 8, 2, 2, HC); P(14, hy + 10, HC, 1); P(14, hy + 3, SK, 1, 1); }
   }
 
   // Couvre-chef
   switch (a.hat | 0) {
-    case 1: R(8, hy - 2, 8, 3, C.straw, 2, 2); R(8, hy, 8, 1, C.red, 2, 2); R(5, hy + 1, 14, 1, C.straw, 2, 2); P(9, hy - 2, C.straw, 3); break;
-    case 2: R(8, hy - 2, 8, 4, HAT, 2, 2); X(8, hy - 2); X(15, hy - 2); R(8, hy + 1, 8, 1, HAT, 1, 3); R(11, hy - 4, 2, 2, C.white); break;
+    case 1: R(8, hy, 9, 1, C.straw); R(10, hy - 2, 5, 2, C.straw); R(10, hy - 1, 5, 1, C.red, 2, 1); break;
+    case 2: R(10, hy - 2, 5, 3, HAT); R(10, hy, 5, 1, HAT, 1); P(10, hy - 3, C.white); break;
     case 3:
-      R(7, hy - 2, 10, 4, HAT, 2, 2); X(7, hy - 2); X(16, hy - 2);
-      if (back) { R(7, hy + 2, 10, 6, HAT); R(11, ty, 2, 3, HAT); }
-      else { R(7, hy + 2, 2, 6, HAT); R(15, hy + 2, 2, 6, HAT); R(9, hy + 2, 6, 1, HAT, 1, 3); }
-      R(tx0 - 1, ty, tw + 2, 2, HAT); break;
-    case 4:
-      R(7, hy - 2, 10, 5, C.steel, 2, 2); X(7, hy - 2); X(16, hy - 2); R(7, hy + 2, 10, 1, C.steel, 1, 3); P(9, hy - 1, C.steel, 3);
-      if (back) R(7, hy + 3, 10, 3, C.steel); else R(11, hy + 3, 2, 2, C.steel, 1, 1);
+      R(9, hy - 1, 6, hh + 1, HAT, 2, CL); P(15, hy, HAT); R(9, hy + hh, tw - 1, 2, HAT, 2, CL);
+      if (!back) { R(12, hy + 1, 3, hh - 1, SK); P(12, hy + 2, EYE, 0, 1); P(14, hy + 2, EYE, 0, 1); R(12, hy + 1, 3, 1, HAT, 1); }
       break;
-    case 5: R(8, hy, 8, 1, C.leaf, 2, 2); P(8, hy - 1, C.red, 2, 1); P(10, hy - 1, C.yellow, 2, 1); P(12, hy - 1, C.white, 2, 1); P(14, hy - 1, C.pink, 2, 1); break;
-    case 6: R(7, hy - 2, 9, 2, HAT, 2, 2); R(8, hy, 8, 1, HAT, 1, 2); P(6, hy - 1, HAT); P(12, hy - 3, HAT); break;
-    case 7:
-      R(8, hy - 1, 8, 3, HAT, 2, 2); X(8, hy - 1); X(15, hy - 1); P(10, hy, C.white, 2, 1); P(13, hy + 1, C.white, 2, 1);
-      if (back) R(11, hy + 2, 2, 3, HAT); else { P(16, hy + 1, HAT); P(17, hy + 2, HAT); P(17, hy + 1, HAT); }
-      break;
+    case 4: R(10, hy - 2, 5, 3, C.steel); R(9, hy, 7, 1, C.steel, 1); P(10, hy - 3, C.steel, 3); if (!back) P(15, hy + 1, C.steel, 2, 1); break;
+    case 5: R(10, hy - 1, 5, 1, C.leaf, 1); P(10, hy - 1, C.red, 2, 1); P(12, hy - 1, C.white, 2, 1); P(14, hy - 1, C.pink, 2, 1); break;
+    case 6: R(10, hy - 2, 6, 2, HAT); P(16, hy - 1, HAT); P(13, hy - 3, HAT, 1); break;
+    case 7: R(10, hy - 1, 5, 2, HAT); P(12, hy - 1, C.white, 2, 1); P(9, hy, HAT, 1); P(8, hy + 1, HAT, 1); break;
     case 8: {
-      const rows = [[8, 8], [8, 8], [9, 6], [9, 6], [10, 4], [10, 4], [11, 2], [11, 2], [13, 1], [14, 1]];
-      rows.forEach(([x, w], i) => R(x, hy - i, w, 1, HAT, 2, 2));
-      R(8, hy, 8, 1, C.gold, 2, 2); R(5, hy + 1, 14, 1, HAT, 1, 2);
-      P(10, hy - 3, C.gold, 3, 1); P(12, hy - 6, C.gold, 3, 1); break;
+      R(7, hy, 10, 1, HAT, 1);
+      const cone = [[9, 7], [10, 5], [10, 5], [10, 4], [10, 3], [9, 3], [9, 2], [8, 2], [7, 2], [6, 1]];
+      cone.forEach(([x, w], i) => R(x, hy - 1 - i, w, 1, HAT, 2, CL));
+      P(11, hy - 4, C.gold, 3, 1); P(13, hy - 2, C.gold, 3, 1); P(9, hy - 7, C.gold, 3, 1);
+      break;
     }
   }
 
-  // Cornes, oreilles de chat, feuillage
-  const sym = (pts, rp, t = 2) => { for (const [x, y, tt] of pts) { P(x, hy + y, rp, tt ?? t); P(23 - x, hy + y, rp, tt ?? t); } };
-  if (race.horns === 'bull') sym([[6, 1], [5, 1], [4, 0], [4, -1], [4, -2, 3]], C.bone);
-  if (race.horns === 'small') sym([[9, -1], [9, -2], [8, -3, 3]], C.horn);
-  if (race.horns === 'antler') sym([[9, -1], [9, -2], [9, -3], [9, -4], [8, -3], [7, -4], [7, -5, 3], [10, -5, 3]], C.wood);
-  if (race.ears === 'cat') {
-    sym([[9, -3], [9, -2], [10, -2], [9, -1], [10, -1], [11, -1]], SK);
-    if (!back) { P(10, hy - 1, C.pink, 2, 1); P(13, hy - 1, C.pink, 2, 1); }
+  // Cornes, oreilles félines, bois, feuilles
+  if (race.horns === 'bull') {
+    for (const [x, y] of [[9, 1], [8, 1], [8, 0], [7, 0], [6, -1], [6, -2], [6, -3], [7, -4]]) P(x, hy + y, C.bone, 1);
+    for (const [x, y] of [[16, 1], [17, 1], [17, 0], [18, 0], [19, -1], [19, -2], [19, -3], [18, -4]]) P(x, hy + y, C.bone, 2);
+    P(9, hy + 2, SK, 1); P(8, hy + 2, SK, 1); P(16, hy + 2, SK); P(17, hy + 2, SK);
   }
-  if (race.leaves) { P(8, hy - 5, C.leaf, 3); P(15, hy - 5, C.leaf); P(10, hy, C.leaf, 2, 1); P(14, hy - 1, C.leaf, 2, 1); }
+  if (race.horns === 'small') { P(11, hy - 1, C.horn, 1); P(10, hy - 2, C.horn, 1); P(13, hy - 1, C.horn); P(13, hy - 2, C.horn); P(12, hy - 3, C.horn); }
+  if (race.horns === 'antler') {
+    for (const [x, y] of [[11, -1], [11, -2], [10, -3], [10, -4], [9, -5], [11, -5], [9, -3], [8, -4]]) P(x, hy + y, C.wood, 1);
+    for (const [x, y] of [[13, -1], [13, -2], [14, -3], [14, -4], [15, -5], [13, -5], [15, -3], [16, -4], [16, -6]]) P(x, hy + y, C.wood, 2);
+  }
+  if (race.ears === 'cat') { P(10, hy - 1, SK, 1); P(10, hy - 2, SK, 1); P(13, hy - 1, SK); P(14, hy - 1, SK); P(14, hy - 2, SK); if (!back) P(14, hy - 1, C.pink, 1, 1); }
+  if (race.leaves) { P(12, hy - 1, C.leaf, 3, 1); P(10, hy, C.leaf, 2, 1); P(16, hy - 5, C.leaf, 2, 1); P(8, hy - 5, C.leaf, 2, 1); }
 
-  if (raised) rightArm();
+  // Épaulières de l'armure
+  if (top === 4) { R(tx0 - 1, ty, 2, 2, C.steel, 3); R(tx1, ty, 2, 2, C.steel, 3); }
+
+  // Bras avant
+  if (pose === 'workA') { R(tx1 + 1, ty - 2, 1, 3, SLV); P(tx1 + 1, ty - 3, SK); }
+  else if (pose === 'workB') { R(tx1 + 1, ty + 1, 1, 2, SLV); R(tx1 + 2, ty + 2, 1, 1, SLV); P(tx1 + 3, ty + 2, SK); }
+  else { R(tx1 + 1, ty + 1, aw, th - 2 + sw, SLV, 2, CL); R(tx1 + 1, ty + th - 1 + sw, aw, 1, SK); }
 
   // Accessoires
   switch (a.acc | 0) {
-    case 1: if (!back && head !== 'bovine') { for (const x of [9, 11, 12, 14]) P(x, hy + 3, C.belt, 1, 1); P(10, hy + 3, C.lens, 3, 1); P(13, hy + 3, C.lens, 3, 1); } break;
-    case 2: R(tx0 - 1, ty, tw + 2, 2, ACC, 2, 2); R(tx0 - 1, ty + 1, tw + 2, 1, ACC, 1); if (back) R(tx1 - 2, ty + 2, 2, 3, ACC); else R(tx0 + 1, ty + 2, 2, 3, ACC); break;
-    case 3: {
-      for (let k = 0; k < th; k++) { const x = back ? tx0 + Math.round((k * (tw - 1)) / (th - 1)) : tx1 - Math.round((k * (tw - 1)) / (th - 1)); P(x, ty + k, C.leather, 1, 1); }
-      const bx = back ? tx1 + 1 : tx0 - 3;
-      R(bx, ly - 2, 3, 3, C.leather); P(bx + 1, ly - 2, C.gold, 2, 1); break;
-    }
-    case 4: if (!back) { R(tx0, ty, tw, 1, ACC); P(12, ty, C.gold, 3, 1); } break;
-    case 5: if (!back) { P(hx0 - 1, hy + 5, C.gold, 3, 1); P(hx1 + 1, hy + 5, C.gold, 3, 1); } break;
+    case 1: if (!back && !head) { P(11, hy + 2, C.dark, 2, 1); P(12, hy + 2, C.lens, 3, 1); P(13, hy + 2, C.dark, 2, 1); P(14, hy + 2, C.lens, 3, 1); } break;
+    case 2: R(tx0, ty, tw, 2, ACC, 2, CL); R(tx0 - 1, ty + 2, 1, 3, ACC, 1); break;
+    case 3:
+      for (let k = 0; k < th - 1; k++) P(tx1 - Math.round((k * (tw - 1)) / (th - 2)), ty + k, C.leather, 1, 1);
+      R(tx0 - 2, ly - 2, 2, 3, C.leather, 1); break;
+    case 4: if (!back) R(tx0, ty, tw, 1, ACC, 2); break;
+    case 5: if (!back && !head) P(11, hy + 3, C.gold, 3, 1); break;
   }
-
-  if (back && race.tail) tail(12, ly - 1);
+  if (back && a.acc === 4) R(tx0 - 1, ty, tw + 1, Math.min(FOOT - 2, ly + 4) - ty, ACC, 2, CL);
 }
 
-function hairFront(G, s, hy, HC) {
+function hair(G, s, hy, HC, back) {
   const { R, P } = G;
   if (!s) return;
-  if (s === 6) { R(11, hy - 3, 2, 5, HC, 2, 2); P(11, hy - 3, HC, 3); return; }
-  if (s === 5) {
-    R(7, hy - 2, 10, 4, HC, 2, 2); G.X(7, hy - 2); G.X(16, hy - 2);
-    R(7, hy + 2, 2, 4, HC); R(15, hy + 2, 2, 3, HC); R(9, hy + 2, 2, 1, HC, 2, 2);
-    for (const [x, y] of [[8, -1], [10, 0], [12, -1], [14, 0], [9, 1], [13, 1], [7, 3], [16, 3]]) P(x, hy + y, HC, 1, 1);
-    P(9, hy - 2, HC, 3); P(10, hy - 2, HC, 3);
-    return;
+  if (s === 6) { R(11, hy - 2, 2, 3, HC); P(12, hy - 3, HC); return; }
+  if (back) R(10, hy - 1, 5, 5, HC);
+  else {
+    R(11, hy - 1, 4, 1, HC); R(10, hy, 5, 1, HC); R(10, hy + 1, 2, 2, HC); P(13, hy + 1, HC);
+    if (s === 7) R(11, hy + 1, 4, 1, HC);
   }
-  R(9, hy - 1, 6, 1, HC, 2, 2); R(8, hy, 8, 2, HC, 2, 2);
-  if (s === 7) R(8, hy + 2, 8, 1, HC, 2, 2);
-  else { R(8, hy + 2, 3, 1, HC, 2, 2); P(15, hy + 2, HC, 2, 2); P(9, hy + 3, HC, 2, 2); }
-  P(8, hy + 3, HC); P(15, hy + 3, HC);
-  P(10, hy - 1, HC, 3); P(10, hy, HC, 3); P(11, hy, HC, 3);
   switch (s) {
-    case 2: R(7, hy + 1, 2, 10, HC); R(15, hy + 1, 2, 10, HC); P(7, hy + 10, HC, 1); P(16, hy + 10, HC, 1); break;
-    case 3: R(16, hy + 1, 2, 7, HC); P(16, hy + 2, ramp('#c84a4a'), 2, 1); P(17, hy + 7, HC, 1); break;
-    case 4: R(10, hy - 3, 4, 2, HC, 2, 2); P(11, hy - 3, HC, 3); break;
-    case 7: R(7, hy, 1, 7, HC); R(16, hy, 1, 7, HC); R(8, hy + 3, 1, 4, HC); R(15, hy + 3, 1, 4, HC); break;
-    case 8: for (let k = 0; k < 10; k++) { P(7, hy + 2 + k, HC, k % 2 ? 1 : 2); P(16, hy + 2 + k, HC, k % 2 ? 1 : 2); } break;
-  }
-}
-
-function hairBack(G, s, hy, HC) {
-  const { R, P } = G;
-  if (!s) return;
-  if (s === 6) { R(11, hy - 3, 2, 10, HC); P(11, hy - 3, HC, 3); return; }
-  R(9, hy - 1, 6, 1, HC); R(8, hy, 8, 7, HC);
-  P(10, hy - 1, HC, 3); P(11, hy, HC, 3);
-  switch (s) {
-    case 2: R(7, hy + 1, 10, 10, HC); R(8, hy + 10, 8, 1, HC, 1); break;
-    case 3: R(11, hy + 5, 2, 7, HC); P(11, hy + 5, ramp('#c84a4a'), 2, 1); P(12, hy + 5, ramp('#c84a4a'), 2, 1); break;
-    case 4: R(10, hy - 3, 4, 2, HC); break;
-    case 5: R(7, hy - 2, 10, 8, HC); G.X(7, hy - 2); G.X(16, hy - 2); for (let i = 0; i < 5; i++) P(8 + i * 2, hy + (i % 2) * 3, HC, 1, 1); break;
-    case 7: R(7, hy, 10, 7, HC); R(7, hy + 6, 10, 1, HC, 1); break;
-    case 8: for (let k = 0; k < 7; k++) { P(9, hy + 7 + k, HC, k % 2 ? 1 : 2); P(14, hy + 7 + k, HC, k % 2 ? 1 : 2); } break;
+    case 2: R(9, hy, 2, 8, HC); P(9, hy + 7, HC, 1); if (back) R(10, hy + 4, 5, 3, HC); break;
+    case 3: R(8, hy + 1, 2, 2, HC); R(8, hy + 3, 1, 4, HC); P(9, hy + 1, ramp('#c84a4a'), 2, 1); break;
+    case 4: R(9, hy - 2, 3, 2, HC); break;
+    case 5: R(9, hy - 2, 6, 2, HC); R(9, hy, 2, 4, HC); P(15, hy - 1, HC); P(15, hy, HC); P(14, hy - 2, HC, 1); if (back) R(9, hy, 7, 5, HC); break;
+    case 7: R(9, hy, 1, 5, HC); if (!back) R(10, hy + 3, 1, 2, HC); else R(10, hy + 4, 5, 1, HC); break;
+    case 8: for (let k = 0; k < 8; k++) P(9 - (k > 5 ? 0 : 0), hy + 2 + k, HC, k % 2 ? 1 : 2); break;
   }
 }
 
@@ -371,18 +311,18 @@ export function drawPortrait(canvas, a, view = 'front', pose = 'stand', flip = f
   g.drawImage(spr, Math.floor((canvas.width - CHAR_W * s) / 2), Math.floor((canvas.height - CHAR_H * s) / 2), CHAR_W * s, CHAR_H * s);
 }
 
-// Buste : tête et épaules
+// Buste : tête et haut du corps
 export function drawBust(canvas, a) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, canvas.width, canvas.height);
   const spr = charSprite(a, 'front', 'stand', false);
-  const y0 = Math.max(0, rigOf(a).hy - 6), w = 18, h = 18;
+  const w = 16, h = 18, y0 = Math.max(0, rigOf(a).hy - 6);
   const s = Math.max(1, Math.floor(Math.min(canvas.width / w, canvas.height / h)));
-  g.drawImage(spr, 3, y0, w, h, Math.floor((canvas.width - w * s) / 2), canvas.height - h * s, w * s, h * s);
+  g.drawImage(spr, 4, y0, w, h, Math.floor((canvas.width - w * s) / 2), canvas.height - h * s, w * s, h * s);
 }
 
-// Loup (vue de profil, tourné vers la droite)
+// Loup (vue de profil, tourné vers la droite) : aplats sans contour
 export function wolfSprite(frame, flip) {
   const key = 'wolf' + frame + (flip ? 1 : 0);
   let c = cache.get(key);
@@ -390,13 +330,12 @@ export function wolfSprite(frame, flip) {
   const b = makeCanvas(20, 14);
   const g = b.g;
   const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  R(4, 5, 10, 4, '#6e6e78'); R(5, 8, 8, 1, '#9a9aa4'); R(4, 5, 10, 1, '#5a5a64');
-  R(13, 3, 4, 4, '#6e6e78'); R(16, 5, 2, 2, '#8a8a94'); R(17, 5, 1, 1, '#1a1a1a');
-  R(14, 2, 1, 1, '#4a4a54'); R(15, 2, 1, 1, '#4a4a54'); R(15, 4, 1, 1, '#f0d040');
-  R(1, 4, 3, 2, '#5e5e68'); R(0, 3, 1, 1, '#5e5e68');
+  R(4, 5, 10, 4, '#6a6670'); R(5, 8, 8, 1, '#8e8a92'); R(4, 5, 10, 1, '#56525c');
+  R(13, 3, 4, 4, '#6a6670'); R(16, 5, 2, 2, '#8e8a92'); R(17, 5, 1, 1, '#1a1a1a');
+  R(14, 2, 1, 1, '#4a4650'); R(15, 2, 1, 1, '#4a4650'); R(15, 4, 1, 1, '#f0d040');
+  R(1, 4, 3, 2, '#5a5660'); R(0, 3, 1, 1, '#5a5660');
   const legs = frame ? [[5, 0], [7, 1], [11, 1], [13, 0]] : [[5, 1], [7, 0], [11, 0], [13, 1]];
-  for (const [x, o] of legs) R(x, 9, 1, 3 - o, '#5a5a64');
-  outline(b.c, '#262230');
+  for (const [x, o] of legs) R(x, 9, 1, 3 - o, '#4a4650');
   if (flip) {
     const f = makeCanvas(20, 14);
     f.g.translate(20, 0); f.g.scale(-1, 1); f.g.drawImage(b.c, 0, 0);
@@ -405,20 +344,21 @@ export function wolfSprite(frame, flip) {
   cache.set(key, c);
   return c;
 }
+void outline;
 
 // Outils tenus en main
 export function drawTool(g, tool, hx, hy, flip, up) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(flip ? hx - (x - hx) - w + 1 : x, y, w, h); };
-  if (tool === 'spear') { R(hx, hy - 22, 1, 25, '#6b4a2e'); R(hx, hy - 26, 1, 4, '#d0d4dc'); R(hx - 1, hy - 23, 3, 1, '#9aa0a8'); return; }
+  if (tool === 'spear') { R(hx, hy - 18, 1, 21, '#6e3e26'); R(hx, hy - 21, 1, 3, '#c8c4bc'); return; }
   if (up) {
-    R(hx, hy - 9, 1, 10, '#6b4a2e');
-    if (tool === 'axe') { R(hx + 1, hy - 10, 3, 4, '#b0b4bc'); R(hx + 3, hy - 10, 1, 4, '#dfe2e8'); }
-    else if (tool === 'pick') { R(hx - 3, hy - 10, 7, 1, '#9aa0a8'); R(hx - 3, hy - 9, 1, 1, '#9aa0a8'); R(hx + 3, hy - 9, 1, 1, '#9aa0a8'); }
-    else if (tool === 'hoe') R(hx + 1, hy - 10, 3, 1, '#9aa0a8');
+    R(hx, hy - 7, 1, 8, '#6e3e26');
+    if (tool === 'axe') R(hx + 1, hy - 8, 2, 3, '#b0aca6');
+    else if (tool === 'pick') { R(hx - 2, hy - 8, 5, 1, '#9a9896'); }
+    else if (tool === 'hoe') R(hx + 1, hy - 8, 2, 1, '#9a9896');
   } else {
-    R(hx, hy, 8, 1, '#6b4a2e');
-    if (tool === 'axe') { R(hx + 7, hy - 2, 2, 4, '#b0b4bc'); }
-    else if (tool === 'pick') R(hx + 8, hy - 3, 1, 7, '#9aa0a8');
-    else if (tool === 'hoe') R(hx + 8, hy, 1, 4, '#9aa0a8');
+    R(hx, hy, 6, 1, '#6e3e26');
+    if (tool === 'axe') R(hx + 5, hy - 1, 2, 3, '#b0aca6');
+    else if (tool === 'pick') R(hx + 6, hy - 2, 1, 5, '#9a9896');
+    else if (tool === 'hoe') R(hx + 6, hy, 1, 3, '#9a9896');
   }
 }
